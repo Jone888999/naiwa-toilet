@@ -1,0 +1,12 @@
+# 构建产物与文档不需要进镜像
+naiwa-server.exe
+*.exe
+*.log
+*.tmp
+.git
+.gitignore
+docs
+screenshots
+start*.bat
+build.bat
+README.md
