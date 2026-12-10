@@ -1,0 +1,156 @@
+/* =========================================================
+   主题适配：同一套组件，三种校园色。
+   data-theme="butter"  奶蛙黄（默认）
+   data-theme="campus"  前湖蓝
+   data-theme="camphor" 香樟绿
+   ========================================================= */
+
+html[data-theme="campus"] {
+  --yellow: #8dc8ee;
+  --yellow-bright: #b9e0f7;
+  --yellow-deep: #5b9fc9;
+  --butter: #e3f2fb;
+  --cream: #f1f8fd;
+  --paper: #f8fbfe;
+  --paper-deep: #eaf3fa;
+  --brown: #41657c;
+  --mint: #d3e9df;
+  --peach: #f4d8cf;
+  --blue: #c5dfe9;
+  --ink: #1e2c35;
+  --ink-soft: #425963;
+  --line: rgba(30, 44, 53, 0.13);
+  --line-strong: rgba(30, 44, 53, 0.65);
+}
+
+html[data-theme="camphor"] {
+  --yellow: #a6cf8f;
+  --yellow-bright: #cbe6b8;
+  --yellow-deep: #6e9a57;
+  --butter: #e5f1d8;
+  --cream: #f3f8eb;
+  --paper: #fbfdf7;
+  --paper-deep: #edf5e4;
+  --brown: #537041;
+  --mint: #d8eac5;
+  --peach: #f2d8c7;
+  --blue: #cfe2db;
+  --ink: #25321d;
+  --ink-soft: #4d6240;
+  --line: rgba(37, 50, 29, 0.13);
+  --line-strong: rgba(37, 50, 29, 0.65);
+}
+
+html[data-theme="campus"] body {
+  background:
+    radial-gradient(circle at 13% 16%, rgba(255, 255, 255, 0.32) 0 2px, transparent 3px) 0 0 / 23px 23px,
+    radial-gradient(circle at 18% 44%, rgba(30, 44, 53, 0.08) 0 1px, transparent 2px) 0 0 / 29px 29px,
+    linear-gradient(130deg, #b5ddf4 0%, #d1ebfa 43%, #8ec3dd 100%);
+}
+
+html[data-theme="camphor"] body {
+  background:
+    radial-gradient(circle at 13% 16%, rgba(255, 255, 255, 0.3) 0 2px, transparent 3px) 0 0 / 23px 23px,
+    radial-gradient(circle at 18% 44%, rgba(37, 50, 29, 0.08) 0 1px, transparent 2px) 0 0 / 29px 29px,
+    linear-gradient(130deg, #bfd9a8 0%, #dcebc9 43%, #9fc084 100%);
+}
+
+html[data-theme="campus"] .profile-cover {
+  background: #5b7b8e;
+}
+
+html[data-theme="campus"] .avatar-frame {
+  background: radial-gradient(circle at 50% 32%, #d7effc 0 44%, #8dc8ee 45% 100%);
+}
+
+html[data-theme="camphor"] .avatar-frame {
+  background: radial-gradient(circle at 50% 32%, #e7f4d7 0 44%, #a6cf8f 45% 100%);
+}
+
+html[data-theme="campus"] .stat-card:nth-child(1) {
+  background: #d8eef9;
+}
+
+html[data-theme="camphor"] .stat-card:nth-child(1) {
+  background: #e2f0d2;
+}
+
+html[data-theme="campus"] .circle-hero {
+  background:
+    linear-gradient(125deg, rgba(141, 200, 238, 0.97), rgba(203, 232, 250, 0.9)),
+    var(--yellow);
+}
+
+html[data-theme="camphor"] .circle-hero {
+  background:
+    linear-gradient(125deg, rgba(166, 207, 143, 0.97), rgba(220, 238, 202, 0.9)),
+    var(--yellow);
+}
+
+html[data-theme="campus"] .service-card[data-tone="yellow"] { background: #d8eef9; }
+html[data-theme="camphor"] .service-card[data-tone="yellow"] { background: #e2f0d2; }
+
+html[data-theme="campus"] .offline-panel {
+  background:
+    radial-gradient(circle at 80% 10%, rgba(141, 200, 238, 0.5), transparent 34%),
+    linear-gradient(180deg, #e4f4fc 0%, #f8fbfe 62%, #e7f2f8 100%);
+}
+
+html[data-theme="camphor"] .offline-panel {
+  background:
+    radial-gradient(circle at 80% 10%, rgba(166, 207, 143, 0.48), transparent 34%),
+    linear-gradient(180deg, #e7f2da 0%, #fbfdf7 62%, #edf4e4 100%);
+}
+
+html[data-theme="campus"] .atmosphere-sticker,
+html[data-theme="campus"] .desktop-receipt,
+html[data-theme="camphor"] .atmosphere-sticker,
+html[data-theme="camphor"] .desktop-receipt {
+  background: rgba(250, 253, 255, 0.82);
+}
+
+html[data-theme="camphor"] .atmosphere-word {
+  -webkit-text-stroke-color: rgba(37, 50, 29, 0.1);
+}
+
+.theme-picker {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.theme-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fffdf7;
+  text-align: left;
+}
+
+.theme-choice__swatch {
+  width: 100%;
+  height: 18px;
+  border: 1px solid rgba(40, 31, 20, 0.22);
+  border-radius: 5px;
+  background: var(--swatch, var(--yellow));
+}
+
+.theme-choice strong {
+  font-size: 9px;
+  font-weight: 900;
+}
+
+.theme-choice small {
+  color: #9a876e;
+  font-size: 7px;
+}
+
+.theme-choice.is-active {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--yellow), 0 2px 0 var(--ink);
+}
