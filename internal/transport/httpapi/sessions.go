@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
@@ -59,12 +60,22 @@ func (s *sessionStore) delete(token string) {
 	delete(s.sessions, token)
 }
 
+// requestIsHTTPS also understands a TLS-terminating reverse proxy such as
+// Caddy, which forwards the original scheme in X-Forwarded-Proto.
+func requestIsHTTPS(c *gin.Context) bool {
+	if c.Request.TLS != nil {
+		return true
+	}
+	return strings.EqualFold(c.Request.Header.Get("X-Forwarded-Proto"), "https")
+}
+
 func (s *Server) setSessionCookie(c *gin.Context, token string, expires time.Time) {
 	http.SetCookie(c.Writer, &http.Cookie{
 		Name:     sessionCookie,
 		Value:    token,
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   requestIsHTTPS(c),
 		SameSite: http.SameSiteLaxMode,
 		Expires:  expires,
 		MaxAge:   int(time.Until(expires).Seconds()),
@@ -77,6 +88,7 @@ func (s *Server) clearSessionCookie(c *gin.Context) {
 		Value:    "",
 		Path:     "/",
 		HttpOnly: true,
+		Secure:   requestIsHTTPS(c),
 		SameSite: http.SameSiteLaxMode,
 		MaxAge:   -1,
 		Expires:  time.Unix(0, 0),
