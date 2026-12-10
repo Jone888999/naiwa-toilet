@@ -1,8 +1,0 @@
-﻿*.exe
-naiwa-server.exe
-data/naiwa.json
-data/*.tmp
-.write-test*
-*.log
-.DS_Store
-Thumbs.db
