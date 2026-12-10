@@ -137,6 +137,13 @@ func (s *Store) saveLocked() error {
 	if err != nil {
 		return err
 	}
+
+	// Keep the previous good file as .bak so a crash in the middle of a write,
+	// or a corrupt manual edit, never loses every account at once.
+	if previous, readErr := os.ReadFile(s.path); readErr == nil {
+		_ = os.WriteFile(s.path+".bak", previous, 0o600)
+	}
+
 	tmp := s.path + ".tmp"
 	if err := os.WriteFile(tmp, raw, 0o600); err != nil {
 		return err

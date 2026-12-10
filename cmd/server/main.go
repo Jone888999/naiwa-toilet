@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"flag"
 	"log"
 	"net"
 	"net/http"
@@ -14,47 +13,34 @@ import (
 	"syscall"
 	"time"
 
-	"naiwa/internal/api"
+	"naiwa/internal/config"
+	"naiwa/internal/service"
 	"naiwa/internal/store"
+	"naiwa/internal/transport/httpapi"
 )
 
 func main() {
-	addr := flag.String("addr", "127.0.0.1:8090", "HTTP 监听地址")
-	webDir := flag.String("web", "web", "前端静态文件目录")
-	dataPath := flag.String("data", "data/naiwa.json", "JSON 数据文件")
-	flag.Parse()
-
-	// 云平台（Render / Railway / Fly / 任意容器）通过环境变量注入监听端口，
-	// 显式传入 -addr 时以命令行参数为准。
-	if port := strings.TrimSpace(os.Getenv("PORT")); port != "" && *addr == "127.0.0.1:8090" {
-		*addr = "0.0.0.0:" + port
-	}
-	if dataEnv := strings.TrimSpace(os.Getenv("NAIWA_DATA")); dataEnv != "" && *dataPath == "data/naiwa.json" {
-		*dataPath = dataEnv
-	}
+	cfg := config.Load()
 
 	root, err := findRoot()
 	if err != nil {
 		log.Fatal(err)
 	}
-	if !filepath.IsAbs(*webDir) {
-		*webDir = filepath.Join(root, *webDir)
-	}
-	if !filepath.IsAbs(*dataPath) {
-		*dataPath = filepath.Join(root, *dataPath)
-	}
-	if info, err := os.Stat(*webDir); err != nil || !info.IsDir() {
-		log.Fatalf("找不到前端目录: %s（请在项目根目录启动）", *webDir)
+	webDir := resolveWebDir(root, cfg.WebDir)
+	dataPath := resolvePath(root, cfg.DataPath)
+
+	if _, err := os.Stat(filepath.Join(webDir, "index.html")); err != nil {
+		log.Fatalf("找不到前端入口 %s。请先在 frontend/ 执行 npm install && npm run build，或用 -web 指定目录", webDir)
 	}
 
-	db, err := store.Open(*dataPath)
+	db, err := store.Open(dataPath)
 	if err != nil {
 		log.Fatalf("打开数据文件失败: %v", err)
 	}
-	handler := api.New(db, *webDir).Handler()
+	handler := httpapi.New(service.New(db), webDir, cfg.Dev).Handler()
 
 	server := &http.Server{
-		Addr:              *addr,
+		Addr:              cfg.Addr,
 		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
@@ -66,13 +52,14 @@ func main() {
 	defer stop()
 
 	go func() {
-		log.Printf("奶蛙寻厕服务已启动")
-		log.Printf("监听地址: %s", *addr)
-		log.Printf("本机访问: http://127.0.0.1%s", portSuffix(*addr))
+		log.Printf("奶蛙寻厕服务已启动（Gin）")
+		log.Printf("监听地址: %s", cfg.Addr)
+		log.Printf("本机访问: http://127.0.0.1%s", portSuffix(cfg.Addr))
 		for _, ip := range LANIPs() {
-			log.Printf("手机访问: http://%s%s", ip, portSuffix(*addr))
+			log.Printf("手机访问: http://%s%s", ip, portSuffix(cfg.Addr))
 		}
-		log.Printf("数据文件: %s", *dataPath)
+		log.Printf("前端目录: %s", webDir)
+		log.Printf("数据文件: %s", dataPath)
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("服务启动失败: %v", err)
 		}
@@ -85,21 +72,66 @@ func main() {
 	_ = server.Shutdown(shutdownCtx)
 }
 
+// findRoot walks up from the executable directory and the working directory so
+// both `go run ./cmd/server` and a built exe next to the source tree work.
 func findRoot() (string, error) {
+	starts := []string{}
 	if exe, err := os.Executable(); err == nil {
-		dir := filepath.Dir(exe)
-		if info, statErr := os.Stat(filepath.Join(dir, "web")); statErr == nil && info.IsDir() {
-			return dir, nil
+		starts = append(starts, filepath.Dir(exe))
+	}
+	if wd, err := os.Getwd(); err == nil {
+		starts = append(starts, wd)
+	}
+	for _, start := range starts {
+		dir := start
+		for depth := 0; depth < 5; depth++ {
+			if isProjectRoot(dir) {
+				return dir, nil
+			}
+			parent := filepath.Dir(dir)
+			if parent == dir {
+				break
+			}
+			dir = parent
 		}
 	}
-	wd, err := os.Getwd()
-	if err != nil {
-		return "", err
+	return "", errors.New("无法定位项目根目录：请在包含 go.mod 与 frontend/ 的目录中运行")
+}
+
+func isProjectRoot(dir string) bool {
+	if info, err := os.Stat(filepath.Join(dir, "go.mod")); err != nil || info.IsDir() {
+		return false
 	}
-	if info, statErr := os.Stat(filepath.Join(wd, "web")); statErr == nil && info.IsDir() {
-		return wd, nil
+	if info, err := os.Stat(filepath.Join(dir, "frontend")); err == nil && info.IsDir() {
+		return true
 	}
-	return "", errors.New("无法定位项目根目录，请在包含 web/ 的目录中运行")
+	if info, err := os.Stat(filepath.Join(dir, "web")); err == nil && info.IsDir() {
+		return true
+	}
+	return false
+}
+
+func resolveWebDir(root, value string) string {
+	if value != "" {
+		return resolvePath(root, value)
+	}
+	for _, rel := range []string{"frontend/dist", "web"} {
+		dir := filepath.Join(root, rel)
+		if info, err := os.Stat(filepath.Join(dir, "index.html")); err == nil && info.Mode().IsRegular() {
+			return dir
+		}
+	}
+	return filepath.Join(root, "frontend", "dist")
+}
+
+func resolvePath(root, value string) string {
+	if value == "" {
+		return root
+	}
+	if filepath.IsAbs(value) {
+		return value
+	}
+	return filepath.Join(root, value)
 }
 
 func portSuffix(addr string) string {

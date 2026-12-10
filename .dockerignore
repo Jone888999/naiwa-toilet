@@ -7,6 +7,11 @@ naiwa-server.exe
 .gitignore
 docs
 screenshots
-start*.bat
+legacy
+start.bat
+dev.bat
 build.bat
 README.md
+frontend/node_modules
+frontend/dist
+data

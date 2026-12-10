@@ -1,5 +1,9 @@
 # 奶蛙寻厕 · Go API v2
 
+> **2026-12 重构**：接口契约保持不变；服务端改为 Gin（`internal/transport/httpapi`），
+> 业务规则集中在 `internal/service`，数据仍持久化到 `data/naiwa.json`（原子写入 + `.bak`）。
+> 前端 localStorage 只存 UI 偏好与只读 Profile 快照，详见 [架构说明.md](架构说明.md)。
+
 Base：`http://127.0.0.1:8090/api`
 
 所有请求 / 响应均为 JSON。需要登录的接口依赖 HttpOnly Cookie：
