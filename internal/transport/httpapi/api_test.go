@@ -368,6 +368,40 @@ func TestGuestAndValidation(t *testing.T) {
 	}
 }
 
+func TestSessionCookieSecureBehindProxy(t *testing.T) {
+	c := setup(t)
+	body := strings.NewReader(`{"account":"shibajun","password":"123456"}`)
+	req, err := http.NewRequest(http.MethodPost, c.base+"/api/auth/login", body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Forwarded-Proto", "https")
+	resp, err := c.http.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("login status %d", resp.StatusCode)
+	}
+	var session *http.Cookie
+	for _, cookie := range resp.Cookies() {
+		if cookie.Name == "naiwa_session" {
+			session = cookie
+		}
+	}
+	if session == nil {
+		t.Fatal("session cookie missing")
+	}
+	if !session.Secure {
+		t.Fatalf("session cookie must be Secure behind HTTPS: %+v", session)
+	}
+	if !session.HttpOnly {
+		t.Fatalf("session cookie must stay HttpOnly: %+v", session)
+	}
+}
+
 func TestHealthAndToilets(t *testing.T) {
 	c := setup(t)
 	status, data := c.request(http.MethodGet, "/api/health", nil)
