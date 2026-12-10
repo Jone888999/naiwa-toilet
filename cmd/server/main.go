@@ -24,7 +24,12 @@ func main() {
 
 	root, err := findRoot()
 	if err != nil {
-		log.Fatal(err)
+		// In a container both paths are passed as absolute flags, so a source
+		// tree is not required to resolve them.
+		if !filepath.IsAbs(cfg.WebDir) || !filepath.IsAbs(cfg.DataPath) {
+			log.Fatal(err)
+		}
+		root = ""
 	}
 	webDir := resolveWebDir(root, cfg.WebDir)
 	dataPath := resolvePath(root, cfg.DataPath)
@@ -99,14 +104,13 @@ func findRoot() (string, error) {
 }
 
 func isProjectRoot(dir string) bool {
-	if info, err := os.Stat(filepath.Join(dir, "go.mod")); err != nil || info.IsDir() {
-		return false
-	}
-	if info, err := os.Stat(filepath.Join(dir, "frontend")); err == nil && info.IsDir() {
+	if info, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil && !info.IsDir() {
 		return true
 	}
-	if info, err := os.Stat(filepath.Join(dir, "web")); err == nil && info.IsDir() {
-		return true
+	for _, name := range []string{"frontend", "web"} {
+		if info, err := os.Stat(filepath.Join(dir, name)); err == nil && info.IsDir() {
+			return true
+		}
 	}
 	return false
 }

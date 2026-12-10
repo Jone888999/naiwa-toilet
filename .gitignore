@@ -15,6 +15,10 @@ data/naiwa.json.bak
 data/*.tmp
 data/*.broken-*
 
+# 构建 / 导出产物
+*.tar
+*.tar.gz
+
 # 编辑器 / 系统
 .vscode/
 .idea/

@@ -28,4 +28,4 @@ USER naiwa
 ENV PORT=8080
 ENV NAIWA_DATA=/app/data/naiwa.json
 EXPOSE 8080
-ENTRYPOINT ["/app/naiwa"]
+ENTRYPOINT ["/app/naiwa", "-web", "/app/frontend/dist", "-data", "/app/data/naiwa.json"]
